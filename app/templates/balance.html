@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Saldo{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
+  <h2 style="margin:0">Saldo</h2>
+  <a href="/periode/{{ period_id }}" class="btn-link no-print">&larr; Terug naar periode</a>
+  <span style="flex:1"></span>
+  <button class="outline no-print" onclick="window.print()" style="font-size:0.82rem;padding:0.35rem 0.8rem">Afdrukken</button>
+</div>
+
+<div id="balance-content"><div class="empty-state">Laden&hellip;</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PERIOD_ID = {{ period_id | tojson }};
+
+async function loadBalance() {
+  try {
+    const b = await apiFetch(`/api/periods/${PERIOD_ID}/balance`);
+    renderBalance(b);
+  } catch(err) {
+    document.getElementById('balance-content').innerHTML = `<div class="alert alert-warning">Fout: ${err.message}</div>`;
+  }
+}
+
+function escHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderBalance(b) {
+  const fmt = iso => new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const warningHtml = b.lines_without_payer > 0
+    ? `<div class="alert alert-warning">&#9888; ${b.lines_without_payer} regel(s) zonder betaler zijn <strong>niet</strong> meegenomen in dit saldo.</div>`
+    : '';
+
+  const linesHtml = b.lines.map(l => `
+    <tr class="${l.line_type === 'income' ? 'income-row' : ''}">
+      <td>${escHtml(l.description)}${l.line_type === 'income' ? ' <span class="badge badge-income">Inkomsten</span>' : ''}</td>
+      <td class="text-right text-mono ${l.line_type === 'income' ? 'text-income' : ''}">${l.line_type === 'income' ? '+' : ''}${formatEur(l.amount)}</td>
+      <td class="text-right text-mono"><span style="color:var(--text-secondary)">${formatEur(l.computed_share_a)}</span> / <span style="color:var(--text-secondary)">${formatEur(l.computed_share_b)}</span></td>
+      <td>${escHtml(l.payer_name || '\u2013')}</td>
+      <td class="text-right text-mono" style="color:${l.balance_effect >= 0 ? 'var(--success)' : 'var(--danger)'}">${l.payer_name ? formatEur(Math.abs(l.balance_effect)) : '\u2013'}</td>
+    </tr>
+  `).join('');
+
+  const remainingColor = b.net_remaining >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  document.getElementById('balance-content').innerHTML = `
+    <div class="balance-summary">
+      <div style="font-size:0.82rem;opacity:0.7;margin-bottom:0.25rem">
+        ${fmt(b.period_start)} &ndash; ${fmt(b.period_end)} &nbsp;&bull;&nbsp;
+        ${escHtml(b.person_a_name)}: ${b.share_a_pct.toFixed(2)}% &nbsp;|&nbsp;
+        ${escHtml(b.person_b_name)}: ${b.share_b_pct.toFixed(2)}%
+      </div>
+      <div class="balance-direction">${escHtml(b.net_direction)}</div>
+      <div class="balance-amount">${formatEur(b.net_balance)}</div>
+    </div>
+
+    <div class="card net-remaining-card">
+      <h3 style="margin-bottom:0.75rem">Netto over</h3>
+      <div class="net-remaining-row">
+        <span>Totaal inkomen</span>
+        <span class="text-mono">${formatEur(b.total_income)}</span>
+      </div>
+      ${b.total_extra_income > 0 ? `<div class="net-remaining-row">
+        <span>Extra inkomsten</span>
+        <span class="text-mono text-income">+ ${formatEur(b.total_extra_income)}</span>
+      </div>` : ''}
+      <div class="net-remaining-row">
+        <span>Totale kosten</span>
+        <span class="text-mono" style="color:var(--text-secondary)">&minus; ${formatEur(b.total_expenses)}</span>
+      </div>
+      <div class="net-remaining-divider"></div>
+      <div class="net-remaining-row net-remaining-total">
+        <span>Overblijft</span>
+        <span class="text-mono" style="color:${remainingColor}">${formatEur(b.net_remaining)}</span>
+      </div>
+    </div>
+
+    ${warningHtml}
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Omschrijving</th>
+            <th class="text-right">Bedrag</th>
+            <th class="text-right">${escHtml(b.person_a_name)} / ${escHtml(b.person_b_name)}</th>
+            <th>Betaald door</th>
+            <th class="text-right">Effect</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${linesHtml}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>Netto saldo</strong></td>
+            <td colspan="3"></td>
+            <td class="text-right text-mono"><strong>${formatEur(b.net_balance)}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+}
+
+loadBalance();
+</script>
+{% endblock %}

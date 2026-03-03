@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Backup{% endblock %}
+
+{% block content %}
+<h2>Backup &amp; Herstel</h2>
+
+<div class="card">
+  <h3>Exporteren</h3>
+  <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.75rem">Download een volledige backup van alle data als JSON-bestand.</p>
+  <a href="/api/backup/export" role="button" style="font-size:0.82rem;padding:0.4rem 0.9rem;display:inline-block">Backup downloaden</a>
+</div>
+
+<div class="card">
+  <h3>Importeren</h3>
+  <div class="alert alert-warning" style="margin-bottom:0.75rem">&#9888; Import vervangt <em>alle</em> huidige data volledig. Dit kan niet ongedaan worden gemaakt.</div>
+  <form id="form-import" onsubmit="importBackup(event)">
+    <label for="backup-file" style="font-size:0.85rem">Backup bestand (.json)</label>
+    <input type="file" id="backup-file" accept=".json" required>
+    <button type="submit" class="outline" style="font-size:0.82rem;padding:0.4rem 0.9rem;width:auto">Backup importeren</button>
+  </form>
+  <div id="import-result"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function importBackup(e) {
+  e.preventDefault();
+  const fileInput = document.getElementById('backup-file');
+  const file = fileInput.files[0];
+  if (!file) { showToast('Selecteer eerst een bestand', 'error'); return; }
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const resultEl = document.getElementById('import-result');
+  resultEl.innerHTML = '<p style="font-size:0.85rem;color:var(--text-secondary)">Bezig met importeren&hellip;</p>';
+
+  try {
+    const res = await fetch('/api/backup/import', { method: 'POST', body: formData });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    showToast(data.message, 'success');
+    resultEl.innerHTML = `<p style="color:var(--success);font-size:0.85rem;margin-top:0.5rem">${data.message}</p>`;
+    fileInput.value = '';
+  } catch(err) {
+    showToast(`Fout: ${err.message}`, 'error');
+    resultEl.innerHTML = `<p style="color:var(--danger);font-size:0.85rem;margin-top:0.5rem">Fout: ${err.message}</p>`;
+  }
+}
+</script>
+{% endblock %}

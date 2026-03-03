@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Periode{% endblock %}
+
+{% block content %}
+<!-- Periode header card -->
+<div class="period-card" id="period-header">
+  <div class="period-nav">
+    <button class="period-nav-btn" id="btn-prev" onclick="navigate('prev')" title="Vorige periode">&larr;</button>
+    <div>
+      <div class="period-title" id="period-title">Laden...</div>
+      <div class="period-subtitle" id="period-subtitle"></div>
+    </div>
+    <button class="period-nav-btn" id="btn-next" onclick="navigate('next')" title="Volgende periode">&rarr;</button>
+  </div>
+  <div class="period-meta">
+    <span id="draagkracht-info" class="badge badge-info"></span>
+    <span style="flex:1"></span>
+    <a id="btn-saldo" href="#" class="btn-link" style="font-size:0.85rem">Saldo bekijken &rarr;</a>
+    <button class="btn-link" onclick="openSalaryDialog()" style="font-size:0.82rem;color:var(--text-secondary)">Salarissen aanpassen</button>
+    <button class="btn-link" onclick="copyToNext()" style="font-size:0.82rem;color:var(--text-secondary)" title="Kopieer alle regels naar de volgende periode">&#10548; Kopi&euml;ren naar volgende periode</button>
+    <button class="btn-link" onclick="openCsvImport()" style="font-size:0.82rem;color:var(--text-secondary)" title="Importeer bankafschrift (CSV)">&#128229; CSV importeren</button>
+    <button class="btn-link danger" onclick="clearAllLines()" style="font-size:0.82rem" title="Verwijder alle regels uit deze periode">&#128465; Periode legen</button>
+  </div>
+</div>
+
+<!-- Filter + toevoegen -->
+<div class="filter-bar">
+  <label for="filter-cat">Categorie:</label>
+  <select id="filter-cat" onchange="loadLines()">
+    <option value="">Alle</option>
+  </select>
+  <span style="flex:1"></span>
+  <button onclick="openNewLineDialog()" style="font-size:0.82rem;padding:0.35rem 0.8rem">+ Regel toevoegen</button>
+</div>
+
+<!-- Betaalstatus voortgang -->
+<div class="period-actions-bar">
+  <div id="payment-progress-wrap" style="display:none">
+    <progress id="paid-progress" value="0" max="1"></progress>
+    <small id="paid-label"></small>
+  </div>
+  <button class="outline secondary btn-sm" onclick="markAllPaid()">&#10003; Alles betaald</button>
+</div>
+
+<!-- Incomplete waarschuwing -->
+<div id="incomplete-warning" style="display:none" class="alert alert-warning"></div>
+
+<!-- Perioderegels tabel -->
+<div class="table-wrap" id="lines-table"><div class="empty-state">Laden...</div></div>
+
+<!-- Nieuwe periode aanmaken -->
+<div id="new-period-section" style="display:none" class="card">
+  <h3>Nieuwe periode</h3>
+  <p style="font-size:0.85rem;color:var(--text-secondary)">Er is nog geen periode voor de huidige periode (25e-24e). Voer de salarissen in om de periode aan te maken.</p>
+  <form onsubmit="createCurrentPeriod(event)">
+    <div class="grid">
+      <label id="salary-a-label">
+        Salaris Persoon A
+        <input type="number" id="init-salary-a" step="0.01" min="0.01" required>
+      </label>
+      <label id="salary-b-label">
+        Salaris Persoon B
+        <input type="number" id="init-salary-b" step="0.01" min="0.01" required>
+      </label>
+    </div>
+    <button type="submit">Periode aanmaken</button>
+  </form>
+</div>
+
+<!-- Dialogs -->
+<dialog id="dialog-line">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-line')"></button>
+      <h3 id="line-dialog-title">Regel</h3>
+    </header>
+    <form id="form-line" onsubmit="saveLine(event)">
+      <input type="hidden" id="line-id">
+      <div class="grid">
+        <label>Omschrijving <input type="text" id="line-description" required maxlength="200"></label>
+        <label>Bedrag <input type="number" id="line-amount" step="0.01" min="0.01" required></label>
+      </div>
+      <label>Categorie <select id="line-category" required></select></label>
+      <label>Notities <input type="text" id="line-notes" maxlength="500"></label>
+      <label>Type
+        <select id="line-type">
+          <option value="expense">Kosten</option>
+          <option value="income">Inkomsten</option>
+        </select>
+      </label>
+      <label>Verdeling
+        <select id="line-split-mode" onchange="toggleLineOverride()">
+          <option value="draagkracht">Draagkracht (automatisch)</option>
+          <option value="override">Vaste verdeling (override)</option>
+        </select>
+      </label>
+      <div id="line-override-fields" style="display:none">
+        <div class="grid">
+          <label>Aandeel A (%) <input type="number" id="line-override-a" step="0.01" min="0" max="100"></label>
+          <label>Aandeel B (%) <input type="number" id="line-override-b" step="0.01" min="0" max="100"></label>
+        </div>
+      </div>
+      <label>Betaald door <select id="line-payer"></select></label>
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-line')">Annuleren</button>
+        <button type="submit">Opslaan</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+
+<dialog id="dialog-salary">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-salary')"></button>
+      <h3>Salarissen aanpassen</h3>
+    </header>
+    <form id="form-salary" onsubmit="saveSalaries(event)">
+      <div class="grid">
+        <label id="salary-dialog-a-label">Salaris A <input type="number" id="salary-a" step="0.01" min="0.01" required></label>
+        <label id="salary-dialog-b-label">Salaris B <input type="number" id="salary-b" step="0.01" min="0.01" required></label>
+      </div>
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-salary')">Annuleren</button>
+        <button type="submit">Opslaan</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+
+<dialog id="dialog-copy-to-next">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-copy-to-next')"></button>
+      <h3>Kopi&euml;ren naar volgende periode</h3>
+    </header>
+    <p id="copy-to-next-msg" style="font-size:0.85rem;color:var(--text-secondary)"></p>
+    <form id="form-copy-to-next" onsubmit="submitCopyToNext(event)">
+      <div class="grid">
+        <label id="copy-salary-a-label">Salaris A <input type="number" id="copy-salary-a" step="0.01" min="0.01" required></label>
+        <label id="copy-salary-b-label">Salaris B <input type="number" id="copy-salary-b" step="0.01" min="0.01" required></label>
+      </div>
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-copy-to-next')">Annuleren</button>
+        <button type="submit">Aanmaken &amp; kopi&euml;ren</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+
+<dialog id="dialog-csv-import" style="max-width:800px;width:95vw">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-csv-import')"></button>
+      <h3>&#128229; CSV bankafschrift importeren</h3>
+    </header>
+
+    <!-- Stap 1: Upload -->
+    <div id="csv-step-upload">
+      <p style="font-size:0.85rem;color:var(--text-secondary)">Upload een Rabobank CSV-bestand om transacties te matchen met regels in deze periode.</p>
+      <form id="form-csv-upload" onsubmit="uploadCsv(event)">
+        <label for="csv-file" style="font-size:0.85rem">CSV-bestand</label>
+        <input type="file" id="csv-file" accept=".csv" required>
+        <footer>
+          <button type="button" class="secondary" onclick="closeDialog('dialog-csv-import')">Annuleren</button>
+          <button type="submit" id="csv-upload-btn">Analyseren</button>
+        </footer>
+      </form>
+    </div>
+
+    <!-- Stap 2: Preview / Review -->
+    <div id="csv-step-review" style="display:none">
+      <div id="csv-summary" style="font-size:0.85rem;margin-bottom:1rem;color:var(--text-secondary)"></div>
+      <div id="csv-review-content" style="max-height:50vh;overflow-y:auto"></div>
+      <footer style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border-light)">
+        <button class="secondary" onclick="csvBackToUpload()">Terug</button>
+        <button onclick="confirmCsvImport()">Importeren</button>
+      </footer>
+    </div>
+  </article>
+</dialog>
+
+<dialog id="dialog-new-period">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-new-period')"></button>
+      <h3>Nieuwe periode aanmaken</h3>
+    </header>
+    <p id="new-period-msg" style="font-size:0.85rem;color:var(--text-secondary)"></p>
+    <form id="form-new-period" onsubmit="createNavigatedPeriod(event)">
+      <input type="hidden" id="new-period-start-iso">
+      <div class="grid">
+        <label id="new-period-a-label">Salaris A <input type="number" id="new-period-salary-a" step="0.01" min="0.01" required></label>
+        <label id="new-period-b-label">Salaris B <input type="number" id="new-period-salary-b" step="0.01" min="0.01" required></label>
+      </div>
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-new-period')">Annuleren</button>
+        <button type="submit">Aanmaken</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PAGE_PERIOD_ID = {{ period_id | tojson }};
+</script>
+<script src="/static/js/period.js"></script>
+{% endblock %}

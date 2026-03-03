@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Templates{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
+  <h2 style="margin:0">Sjablonen</h2>
+  <span style="flex:1"></span>
+  <button onclick="openNewTemplate()" style="font-size:0.82rem;padding:0.35rem 0.8rem">+ Nieuw sjabloon</button>
+</div>
+<p style="font-size:0.82rem;color:var(--text-secondary);margin-top:-0.5rem;margin-bottom:1rem">Sjablonen worden bij het aanmaken van een nieuwe periode gekopieerd naar perioderegels.</p>
+
+<div class="table-wrap" id="tpl-list"><div class="empty-state">Laden&hellip;</div></div>
+
+<dialog id="dialog-template">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-template')"></button>
+      <h3 id="tpl-dialog-title">Sjabloon</h3>
+    </header>
+    <form id="form-template" onsubmit="saveTemplate(event)">
+      <input type="hidden" id="tpl-id">
+      <div class="grid">
+        <label>
+          Omschrijving
+          <input type="text" id="tpl-description" required maxlength="200">
+        </label>
+        <label>
+          Bedrag (&euro;)
+          <input type="number" id="tpl-amount" step="0.01" min="0.01" required>
+        </label>
+      </div>
+      <label>
+        Categorie
+        <select id="tpl-category" required></select>
+      </label>
+      <label>
+        Notities
+        <input type="text" id="tpl-notes" maxlength="500">
+      </label>
+      <label>
+        Type
+        <select id="tpl-type">
+          <option value="expense">Kosten</option>
+          <option value="income">Inkomsten</option>
+        </select>
+      </label>
+      <label>
+        Verdeling
+        <select id="tpl-split-mode" onchange="toggleOverrideFields()">
+          <option value="draagkracht">Draagkracht (automatisch)</option>
+          <option value="override">Vaste verdeling (override)</option>
+        </select>
+      </label>
+      <div id="override-fields" style="display:none">
+        <div class="grid">
+          <label>
+            Aandeel Persoon A (%)
+            <input type="number" id="tpl-override-a" step="0.01" min="0" max="100">
+          </label>
+          <label>
+            Aandeel Persoon B (%)
+            <input type="number" id="tpl-override-b" step="0.01" min="0" max="100">
+          </label>
+        </div>
+        <small id="override-sum-indicator"></small>
+      </div>
+      <label>
+        <input type="checkbox" id="tpl-active" checked>
+        Actief (wordt gekopieerd bij nieuwe periode)
+      </label>
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-template')">Annuleren</button>
+        <button type="submit">Opslaan</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/templates.js"></script>
+{% endblock %}

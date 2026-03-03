@@ -1,0 +1,15 @@
+[Unit]
+Description=Draagkracht Afspraken App
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/draagkracht
+Environment="PATH=/home/pi/draagkracht/venv/bin"
+ExecStart=/home/pi/draagkracht/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

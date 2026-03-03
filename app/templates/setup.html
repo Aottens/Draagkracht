@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Instellingen{% endblock %}
+
+{% block content %}
+<h2>Instellingen</h2>
+
+<div class="card">
+  <h3>Personen</h3>
+  <div id="persons-list"><div class="empty-state">Laden&hellip;</div></div>
+</div>
+
+<!-- Persoon bewerken dialog -->
+<dialog id="dialog-person">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-person')"></button>
+      <h3>Naam aanpassen</h3>
+    </header>
+    <form id="form-person" onsubmit="savePerson(event)">
+      <input type="hidden" id="person-id">
+      <label for="person-name">Naam</label>
+      <input type="text" id="person-name" name="name" required maxlength="100">
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-person')">Annuleren</button>
+        <button type="submit">Opslaan</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadPersons() {
+  const persons = await apiFetch('/api/persons');
+  const container = document.getElementById('persons-list');
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Naam</th><th></th></tr></thead>
+      <tbody>
+        ${persons.map(p => `
+          <tr>
+            <td style="color:var(--text-muted)">${p.id}</td>
+            <td>${escHtml(p.name)}</td>
+            <td>
+              <button class="btn-icon" onclick="editPerson(${p.id}, '${escHtml(p.name)}')" title="Bewerken">&#9998;</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function editPerson(id, name) {
+  document.getElementById('person-id').value = id;
+  document.getElementById('person-name').value = name;
+  openDialog('dialog-person');
+}
+
+async function savePerson(e) {
+  e.preventDefault();
+  const id = document.getElementById('person-id').value;
+  const name = document.getElementById('person-name').value.trim();
+  try {
+    await apiFetch(`/api/persons/${id}`, { method: 'PUT', body: { name } });
+    closeDialog('dialog-person');
+    showToast('Naam opgeslagen', 'success');
+    await loadPersons();
+  } catch(err) {
+    showToast(`Fout: ${err.message}`, 'error');
+  }
+}
+
+loadPersons();
+</script>
+{% endblock %}

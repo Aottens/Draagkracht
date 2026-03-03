@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h2>📊 Dashboard</h2>
+
+<!-- Periode-bereik selector -->
+<div class="dashboard-filter-bar">
+  <label for="filter-from">Van</label>
+  <select id="filter-from"><option value="">Eerste periode</option></select>
+  <label for="filter-to">Tot</label>
+  <select id="filter-to"><option value="">Laatste periode</option></select>
+  <button class="outline btn-sm" onclick="loadDashboard()">Bijwerken</button>
+</div>
+
+<!-- Lege staat -->
+<div id="empty-state" class="empty-state card" style="display:none;">
+  <p>Nog geen periodes beschikbaar. Maak een eerste periode aan via <a href="/periode">Periode</a>.</p>
+</div>
+
+<!-- Samenvattingskaarten -->
+<div class="summary-cards" id="summary-cards">
+  <div class="summary-card">
+    <div class="label">Totale kosten</div>
+    <div class="value" id="card-expenses">-</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Totale inkomsten</div>
+    <div class="value positive" id="card-income">-</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Gem. kosten / maand</div>
+    <div class="value" id="card-avg">-</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Periodes</div>
+    <div class="value" id="card-periods">-</div>
+  </div>
+</div>
+
+<!-- Bar chart: kosten vs inkomsten per periode -->
+<div class="chart-container">
+  <h3>Kosten vs Inkomsten per periode</h3>
+  <canvas id="chart-bar"></canvas>
+</div>
+
+<!-- Twee charts naast elkaar -->
+<div class="chart-row">
+  <div class="chart-container">
+    <h3>Verdeling per categorie</h3>
+    <canvas id="chart-pie"></canvas>
+  </div>
+  <div class="chart-container">
+    <h3>Saldo trend</h3>
+    <canvas id="chart-line"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

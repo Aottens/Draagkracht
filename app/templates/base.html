@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1e3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <title>{% block title %}Draagkracht{% endblock %} – Draagkracht App</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="container-fluid">
+    <nav>
+      <ul>
+        <li><strong><a href="/" class="nav-brand">💶 Draagkracht</a></strong></li>
+      </ul>
+      <ul class="nav-links">
+        <li><a href="/periode" {% if request.url.path.startswith('/periode') %}aria-current="page"{% endif %}>Periode</a></li>
+        <li><a href="/dashboard" {% if request.url.path == '/dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
+        <li><a href="/templates" {% if request.url.path == '/templates' %}aria-current="page"{% endif %}>Templates</a></li>
+        <li><a href="/categorieen" {% if request.url.path == '/categorieen' %}aria-current="page"{% endif %}>Categorieën</a></li>
+        <li><a href="/instellingen" {% if request.url.path == '/instellingen' %}aria-current="page"{% endif %}>Instellingen</a></li>
+        <li><a href="/backup" {% if request.url.path == '/backup' %}aria-current="page"{% endif %}>Backup</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="toast-container"></div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js')
+        .then(reg => console.log('SW geregistreerd, scope:', reg.scope))
+        .catch(err => console.warn('SW registratie mislukt:', err));
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

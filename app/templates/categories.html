@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Categorieën{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
+  <h2 style="margin:0">Categorieën</h2>
+  <span style="flex:1"></span>
+  <button onclick="openDialog('dialog-category'); document.getElementById('cat-id').value=''; resetForm('form-category')" style="font-size:0.82rem;padding:0.35rem 0.8rem">+ Nieuwe categorie</button>
+</div>
+
+<div class="table-wrap" id="cat-list"><div class="empty-state">Laden&hellip;</div></div>
+
+<dialog id="dialog-category">
+  <article>
+    <header>
+      <button aria-label="Sluiten" rel="prev" onclick="closeDialog('dialog-category')"></button>
+      <h3 id="cat-dialog-title">Categorie</h3>
+    </header>
+    <form id="form-category" onsubmit="saveCategory(event)">
+      <input type="hidden" id="cat-id">
+      <label for="cat-name">Naam</label>
+      <input type="text" id="cat-name" name="name" required maxlength="100">
+      <footer>
+        <button type="button" class="secondary" onclick="closeDialog('dialog-category')">Annuleren</button>
+        <button type="submit">Opslaan</button>
+      </footer>
+    </form>
+  </article>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function escHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+async function loadCategories() {
+  const cats = await apiFetch('/api/categories');
+  const container = document.getElementById('cat-list');
+  if (!cats.length) { container.innerHTML = '<div class="empty-state">Nog geen categorieën aangemaakt.</div>'; return; }
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>Naam</th><th></th></tr></thead>
+      <tbody>
+        ${cats.map(c => `
+          <tr>
+            <td>${escHtml(c.name)}</td>
+            <td>
+              <span class="actions-cell">
+                <button class="btn-icon" onclick="editCategory(${c.id}, '${escHtml(c.name)}')" title="Bewerken">&#9998;</button>
+                <button class="btn-icon danger" onclick="deleteCategory(${c.id}, '${escHtml(c.name)}')" title="Verwijderen">&#10005;</button>
+              </span>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function editCategory(id, name) {
+  document.getElementById('cat-id').value = id;
+  document.getElementById('cat-name').value = name;
+  document.getElementById('cat-dialog-title').textContent = 'Categorie bewerken';
+  openDialog('dialog-category');
+}
+
+async function saveCategory(e) {
+  e.preventDefault();
+  const id = document.getElementById('cat-id').value;
+  const name = document.getElementById('cat-name').value.trim();
+  try {
+    if (id) {
+      await apiFetch(`/api/categories/${id}`, { method: 'PUT', body: { name } });
+      showToast('Categorie bijgewerkt', 'success');
+    } else {
+      await apiFetch('/api/categories', { method: 'POST', body: { name } });
+      showToast('Categorie aangemaakt', 'success');
+    }
+    closeDialog('dialog-category');
+    await loadCategories();
+  } catch(err) {
+    showToast(`Fout: ${err.message}`, 'error');
+  }
+}
+
+async function deleteCategory(id, name) {
+  if (!confirm(`Categorie "${name}" verwijderen?`)) return;
+  try {
+    await apiFetch(`/api/categories/${id}`, { method: 'DELETE' });
+    showToast('Categorie verwijderd', 'success');
+    await loadCategories();
+  } catch(err) {
+    showToast(`Fout: ${err.message}`, 'error');
+  }
+}
+
+loadCategories();
+</script>
+{% endblock %}

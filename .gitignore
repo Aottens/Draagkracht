@@ -1,0 +1,13 @@
+data/
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+*.db
+*.db-shm
+*.db-wal
+server.log
+nul
+test_rabobank.csv
+.claude/
